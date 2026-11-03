@@ -1,0 +1,5 @@
+# Evaluation settings for task reports.
+
+bootstrap_reps = 1000
+bootstrap_seed = 0
+calibration_bins = 10

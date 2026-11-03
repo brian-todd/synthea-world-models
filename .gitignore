@@ -1,0 +1,40 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.env
+
+# Project data and outputs (regenerated; see configs/ and runs/<run>/config.json)
+/data/
+/runs/
+/logs/
+/tools/synthea/*.jar
+/tools/synthea/*.part
+*.log
+
+# Model weights and arrays outside data/ and runs/ by accident
+*.pt
+*.ckpt
+*.npy
+*.parquet
+
+# Tool caches
+.hypothesis/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Editors, OS, local agent settings
+.vscode/
+.idea/
+*.swp
+.DS_Store
+.claude/settings.local.json

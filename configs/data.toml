@@ -1,0 +1,23 @@
+# Event table and split settings. Index times and outcomes are per task (configs/tasks/).
+
+end_date = "2026-01-01T00:00:00Z"  # Synthea -e: records stop here (censoring)
+age_groups = [0, 18, 40, 65]        # lower edges: 0-17, 18-39, 40-64, 65+
+
+# Synthea's internal quality-of-life metrics (one per patient per year, no encounter);
+# not part of a chart.
+exclude_observation_codes = ["QALY", "DALY", "QOLS"]
+
+[roles]  # action, observation or context, per table
+encounters = "action"
+medications = "action"
+procedures = "action"
+immunizations = "action"
+careplans = "action"
+conditions = "observation"
+observations = "observation"
+death = "context"
+
+[splits]
+salt = "pwm-phase1-v1"            # sha256(salt:patient_id) mod 100: <80 train, 80-89 val, else test
+test_only_populations = ["ood"]   # every patient is in split "ood"
+

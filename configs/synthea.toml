@@ -1,0 +1,39 @@
+# Synthea generation settings.
+
+java = "/usr/lib/jvm/java-21-openjdk/bin/java"  # JDK 21 (LTS): Synthea is tested up to 25
+# Date-only fields (conditions, careplans, birth/death dates) are written in the JVM's
+# timezone; pin it so they match the UTC timestamps and don't depend on the host.
+jvm_args = ["-Duser.timezone=UTC"]
+reference_date = "20260101"  # -r
+end_date = "20260101"        # -e: all records stop here (censoring)
+raw_dir = "data/raw"
+# CSV only, and only the tables we use
+tables = [
+  "patients", "encounters", "conditions", "medications",
+  "procedures", "observations", "immunizations", "careplans",
+]
+
+[jar]  # pinned release, verified by SHA-256
+version = "v4.0.0"
+url = "https://github.com/synthetichealth/synthea/releases/download/v4.0.0/synthea-with-dependencies.jar"
+sha256 = "ed43c20ad40ba5c3bc724503a5af032715fe3c491620b766148e7c2361e6ecc1"
+size = 201164144
+path = "tools/synthea/synthea-with-dependencies-v4.0.0.jar"
+
+[populations.dev]
+size = 1000
+seed = 42
+clinician_seed = 4242
+state = "Massachusetts"
+
+[populations.main]
+size = 10000
+seed = 1001
+clinician_seed = 100100
+state = "Massachusetts"
+
+[populations.ood]
+size = 2000
+seed = 2002
+clinician_seed = 200200
+state = "New York"

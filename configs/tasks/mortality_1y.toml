@@ -1,0 +1,17 @@
+# Death within a year of an encounter.
+name = "mortality_1y"
+description = "Death within 365 days of an adult encounter on or after 2016."
+
+[index]
+trigger = { table = "encounters", kind = "stop" }
+follow_up_days = 365
+min_age = 18
+min_date = 2016-01-01T00:00:00Z
+per_patient = 5
+seed = 20261102
+
+[[outcomes]]
+name = "death_1y"
+horizon_days = 365
+event = { table = "death" }
+death = "include"

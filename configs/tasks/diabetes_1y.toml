@@ -1,0 +1,26 @@
+# New type 2 diabetes or prediabetes.
+# Same index set as mortality_1y and sbp_high_1y, so they share simulations.
+# HbA1c >= 6.5 was dropped: in Synthea it coincides with the T2D diagnosis, and 6.5 lies
+# inside the top HbA1c decile bin.
+name = "diabetes_1y"
+description = "Type 2 diabetes or prediabetes diagnosis within 365 days, among adults with neither before."
+
+[index]
+trigger = { table = "encounters", kind = "stop" }
+follow_up_days = 365
+min_age = 18
+min_date = 2016-01-01T00:00:00Z
+per_patient = 5
+seed = 20261102
+
+[[cohort.exclude_prior]]
+table = "conditions"
+kind = "start"
+codes = ["44054006", "714628002"]   # Diabetes mellitus type 2; Prediabetes
+
+[[outcomes]]
+name = "dm_onset_1y"
+description = "A type 2 diabetes (44054006) or prediabetes (714628002) diagnosis starting in (t, t + 365 d]."
+horizon_days = 365
+event = { table = "conditions", kind = "start", codes = ["44054006", "714628002"] }
+death = "exclude"

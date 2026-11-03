@@ -1,0 +1,12 @@
+# Tokenizer settings. Fit on the training split only.
+
+fit_population = "main"
+context_length = 4096          # includes the 2 prefix tokens
+min_code_count = 20            # rarer codes map to UNK
+n_value_bins = 10              # Q0-Q9: per-code deciles of train values
+max_text_values = 20           # text observations get <loinc>=<value> tokens if the code has <= this many values
+gap_edges_days = [30, 90, 182, 365]   # 5 gap tokens
+age_edges = [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95]
+gap_quantiles = 101            # stored quantiles of within-bin gap durations (inverse-CDF sampling)
+value_quantiles = 21           # stored quantiles of values within each value bin
+min_gap_pool = 50              # below this many train gaps, a (bin, next kind) pool falls back to the whole bin

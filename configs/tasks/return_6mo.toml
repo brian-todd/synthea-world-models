@@ -1,0 +1,27 @@
+# Return within 6 months of an adult encounter: the reference task for the golden tests.
+name = "return_6mo"
+description = "Return within 6 months of an encounter (any class; unplanned classes)."
+populations = { train = "main", eval = ["main", "ood"] }
+
+[index]
+trigger = { table = "encounters", kind = "stop" }
+follow_up_days = 182
+require_prior_encounter = true
+min_age = 18
+min_date = 2016-01-01T00:00:00Z
+per_patient = 5
+seed = 20261102
+
+[[outcomes]]
+name = "return_any"
+description = "Any encounter starting in (t, t + 182 d]."
+horizon_days = 182
+event = { table = "encounters", kind = "start" }
+death = "exclude"
+
+[[outcomes]]
+name = "return_unplanned"
+description = "An emergency, urgent care or inpatient encounter starting in the window."
+horizon_days = 182
+event = { table = "encounters", kind = "start", categories = ["emergency", "urgentcare", "inpatient"] }
+death = "exclude"

@@ -1,0 +1,22 @@
+# Baseline models. Fixed parameters; LightGBM stops early on validation loss.
+
+seed = 0
+
+[age_only]           # logistic regression on a spline basis of age
+n_knots = 6
+degree = 3
+C = 1.0
+
+[lightgbm]
+objective = "binary"
+learning_rate = 0.03
+num_leaves = 31
+min_data_in_leaf = 50
+feature_fraction = 1.0
+bagging_fraction = 1.0
+lambda_l2 = 1.0
+max_rounds = 3000
+early_stopping_rounds = 100
+num_threads = 8
+deterministic = true
+force_row_wise = true

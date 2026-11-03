@@ -1,0 +1,43 @@
+# World model: a small GPT on the main tokenizer.
+
+name = "small"
+tokenizer = "main"
+population = "main"
+seed = 0
+
+[model]
+n_layers = 6
+d_model = 384
+n_heads = 6
+d_ff_mult = 4
+context_length = 4096       # includes the 2 prefix tokens
+dropout = 0.1
+rope_base = 10000.0
+max_params = 50_000_000     # the model must stay under this size
+
+[train]
+tokens_per_step = 65536     # padded tokens per optimizer step
+micro_batch_tokens = 32768  # padded tokens per forward/backward
+lr = 1e-3
+min_lr_ratio = 0.1
+warmup_steps = 200
+max_steps = 8000            # cosine length; early stopping usually ends sooner (~650 steps/epoch)
+weight_decay = 0.1
+betas = [0.9, 0.95]
+grad_clip = 1.0
+eval_every = 100
+patience = 5
+compile = true              # ~1.35x faster on the 3080
+
+[probe]
+c_grid = [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0]
+batch_tokens = 65536
+max_gap_auroc = 0.05
+
+[simulate]
+n_samples = 32
+temperature = 1.0
+max_new_tokens = 2048       # per future; reaching it is a cap hit
+rows = 128                  # 4 index times x 32 futures at a time
+reprefill_slack = 1024
+seed = 0

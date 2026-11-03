@@ -1,0 +1,20 @@
+# An outcome on a numeric value.
+# 138 mmHg is the lower edge of the top systolic decile bin, so decoding loses nothing; the
+# clinical 140 falls inside that bin (audit agreement 0.981, 78% of real positives kept).
+name = "sbp_high_1y"
+description = "A systolic blood pressure reading of at least 138 mmHg within 365 days of an adult encounter on or after 2016."
+
+[index]
+trigger = { table = "encounters", kind = "stop" }
+follow_up_days = 365
+min_age = 18
+min_date = 2016-01-01T00:00:00Z
+per_patient = 5
+seed = 20261102
+
+[[outcomes]]
+name = "sbp_138_1y"
+description = "Systolic blood pressure (LOINC 8480-6) >= 138 mmHg in (t, t + 365 d]."
+horizon_days = 365
+event = { table = "observations", codes = ["8480-6"], value_min = 138 }
+death = "exclude"

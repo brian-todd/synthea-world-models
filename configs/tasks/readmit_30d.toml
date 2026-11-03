@@ -1,0 +1,25 @@
+# Return to hospital within 30 days of an inpatient discharge.
+name = "readmit_30d"
+description = "Inpatient readmission, and any unplanned return, within 30 days of an adult inpatient discharge on or after 2016."
+
+[index]
+trigger = { table = "encounters", kind = "stop", categories = ["inpatient"] }
+follow_up_days = 30
+min_age = 18
+min_date = 2016-01-01T00:00:00Z
+per_patient = 5
+seed = 20261102
+
+[[outcomes]]
+name = "readmit_30d"
+description = "An inpatient encounter starting in (t, t + 30 d]."
+horizon_days = 30
+event = { table = "encounters", kind = "start", categories = ["inpatient"] }
+death = "exclude"
+
+[[outcomes]]
+name = "unplanned_30d"
+description = "An emergency, urgent care or inpatient encounter starting in (t, t + 30 d]."
+horizon_days = 30
+event = { table = "encounters", kind = "start", categories = ["emergency", "urgentcare", "inpatient"] }
+death = "exclude"
