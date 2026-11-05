@@ -13,6 +13,7 @@ from synthea_world_models.tasks.spec import EventMatcher, IndexSpec, OutcomeSpec
 from synthea_world_models.tokenizer.store import TokenStore
 from synthea_world_models.tokenizer.vocab import Tokenizer
 from synthea_world_models.wm import registry
+from synthea_world_models.wm.run import index_frame
 from synthea_world_models.wm.score import StoredFutures, predictions, probabilities, score
 from tests.tok_fixtures import fitted
 
@@ -175,3 +176,22 @@ def test_registry_settings_ignore_batch_layout(tmp_path) -> None:
         (d / "config.json").write_text(json.dumps({"config": {"settings": a}}))
     assert registry.find_simulation(a, tmp_path) == tmp_path / "1-sim"
     assert registry.find_simulation(a | {"limit": 10}, tmp_path) is None
+
+
+def test_death_with_no_gap_counts_as_a_death() -> None:
+    stored, store, tok = _stored()
+    death = OutcomeSpec(
+        name="death", horizon_days=3, event=EventMatcher(table="death"), death="include"
+    )
+    dcfg: DataConfig = load_data_config()
+    sc = score(stored, [death], store, tok, dcfg.roles, progress=False)
+    assert sc.select("n_dead", "r_all").row(0) == (1, 1)
+
+
+def test_empty_split_is_refused_by_name(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "index.parquet"
+    pl.DataFrame({"patient_id": ["p"], "index_time": [T], "split": ["ood"]}).write_parquet(path)
+    monkeypatch.setattr("synthea_world_models.wm.run.index_set_path", lambda *_: path)
+    assert index_frame("ood", "key", "all").height == 1
+    with pytest.raises(ValueError, match=r"split 'test', only \['ood'\]"):
+        index_frame("ood", "key", "test")

@@ -372,14 +372,14 @@ def task_report(
     probe: Annotated[str | None, typer.Option(help="Task probe run.")] = None,
     score: Annotated[str | None, typer.Option(help="Score run (val and evaluation sets).")] = None,
     latest: Annotated[
-        bool, typer.Option(help="Fill roles not pinned with the newest finished run.")
+        bool, typer.Option(help="Use the newest finished runs instead of runs.json.")
     ] = False,
     eval_config: Annotated[str, typer.Option(help="Eval config.")] = "eval.toml",
 ) -> None:
     """Evaluate every model on a task; write reports/tasks/<name>/report.{md,json} and runs.json.
 
-    Runs come from the options, then from the task's existing runs.json, then (with --latest)
-    from the newest finished run of each role.
+    Runs come from the options, then from the newest finished run of each role (with --latest)
+    or the task's existing runs.json.
     """
     from synthea_world_models.config import load_eval_config, resolve
     from synthea_world_models.report.task import evaluate, resolve_runs
@@ -391,8 +391,8 @@ def task_report(
     out = resolve(REPORTS) / task.name
     pins_path = out / "runs.json"
     pins = json.loads(pins_path.read_text()) if pins_path.exists() else {}
-    given = {"baselines": baselines, "probe": probe, "score": score}
-    runs = resolve_runs(task.name, pins | {k: v for k, v in given.items() if v}, latest)
+    options = {"baselines": baselines, "probe": probe, "score": score}
+    runs = resolve_runs(task.name, pins, {k: v for k, v in options.items() if v}, latest)
     for k, v in runs.items():
         typer.echo(f"{k}: {v.name}")
     res = evaluate(task, runs, load_eval_config(eval_config))

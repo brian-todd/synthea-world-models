@@ -116,9 +116,8 @@ def test_sampling_is_seeded_and_order_independent() -> None:
     b = sample_index_times(cand.sample(fraction=1.0, shuffle=True, seed=3), 5, seed=1)
     assert a.equals(b)
     assert not a.equals(sample_index_times(cand, 5, seed=2))
-    per = a.group_by("patient_id").agg(pl.len(), pl.col("weight").sum())
+    per = a.group_by("patient_id").agg(pl.len())
     assert per["len"].max() == 5
-    assert per["weight"].to_list() == pytest.approx([1.0] * per.height)
     # a patient's choice doesn't depend on other patients
     alone = sample_index_times(cand.filter(pl.col("patient_id") == "p7"), 5, seed=1)
     assert (
@@ -130,7 +129,6 @@ def test_sampling_is_seeded_and_order_independent() -> None:
 def test_few_candidates_all_kept() -> None:
     got = sample_index_times(_candidates(3, 2), 5, seed=0)
     assert got.height == 6
-    assert set(got["weight"].to_list()) == {0.5}
 
 
 def test_labels_ignore_events_outside_window() -> None:

@@ -40,6 +40,7 @@ EVENT_TABLES = (
     "careplans",
 )
 SECONDS_PER_DAY = 86_400
+SECONDS_PER_YEAR = 365.2425 * SECONDS_PER_DAY
 NEXT_KINDS = ("encounter_start", "death", "other")
 
 
@@ -168,9 +169,6 @@ class Tokenizer:
 
     def gap_bin(self, seconds: np.ndarray) -> np.ndarray:
         return np.searchsorted(self.gap_edges_s, seconds, side="right")
-
-    def is_value(self, ids: np.ndarray) -> np.ndarray:
-        return np.isin(ids, self.q_ids)
 
     def token_types(self) -> list[str]:
         """A coarse type per token id, for per-type validation loss."""

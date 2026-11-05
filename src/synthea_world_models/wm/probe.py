@@ -89,9 +89,10 @@ def fit_probe(
     """L2 logistic regression on standardized embeddings: C by val log loss; if the train-val
     AUROC gap exceeds ``max_gap_auroc``, refit on val with C by grouped 5-fold CV."""
     grid = []
+    fits = {}
     for c in pcfg.c_grid:
-        lr = _fit_lr(xs["train"], ys["train"], ws["train"], c)
-        p = lr.predict_proba(xs["val"])[:, 1]
+        fits[c] = _fit_lr(xs["train"], ys["train"], ws["train"], c)
+        p = fits[c].predict_proba(xs["val"])[:, 1]
         grid.append(
             {
                 "C": c,
@@ -100,17 +101,18 @@ def fit_probe(
             }
         )
     best = min(grid, key=lambda g: g["val_logloss"])
-    lr = _fit_lr(xs["train"], ys["train"], ws["train"], best["C"])
+    lr = fits[best["C"]]
 
     def auroc(k: str, m: LogisticRegression = lr) -> float:
         return float(roc_auc_score(ys[k], m.predict_proba(xs[k])[:, 1], sample_weight=ws[k]))
 
-    gap = auroc("train") - auroc("val")
+    train_auroc, val_auroc = auroc("train"), auroc("val")
+    gap = train_auroc - val_auroc
     info: dict[str, Any] = {
         "grid": grid,
         "C": best["C"],
-        "train_auroc": auroc("train"),
-        "val_auroc": auroc("val"),
+        "train_auroc": train_auroc,
+        "val_auroc": val_auroc,
         "train_val_gap": gap,
         "refit_on_val": False,
     }

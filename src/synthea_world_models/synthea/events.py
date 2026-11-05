@@ -72,7 +72,8 @@ def _eod(col: str) -> str:
 
 def events_sql(cfg: DataConfig) -> str:
     r = cfg.roles
-    excluded = ", ".join(f"'{c}'" for c in cfg.exclude_observation_codes) or "NULL"
+    excluded = ", ".join(f"'{c}'" for c in cfg.exclude_observation_codes)
+    kept_observations = f"WHERE code NOT IN ({excluded})" if excluded else ""
     cols = (
         'patient_id, time, "table", code, value, value_text, unit, role, encounter_id, kind, '
         "category, ord"
@@ -97,7 +98,7 @@ def events_sql(cfg: DataConfig) -> str:
             CASE WHEN type = 'numeric' THEN TRY_CAST(value AS DOUBLE) END,
             CASE WHEN type <> 'numeric' THEN value END, units, '{r["observations"]}', encounter,
             'point', category, {ORD["observation"]}
-            FROM observations WHERE code NOT IN ({excluded})""",
+            FROM observations {kept_observations}""",
         # procedures, immunizations
         f"""SELECT patient, start, 'procedures', code, NULL::DOUBLE, NULL, NULL,
             '{r["procedures"]}', encounter, 'point', NULL, {ORD["procedure"]} FROM procedures""",

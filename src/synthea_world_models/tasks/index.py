@@ -157,21 +157,13 @@ def _prior_flag(index: pl.DataFrame, events: pl.DataFrame, m: PriorMatcher) -> p
 
 
 def apply_cohort(index: pl.DataFrame, events: pl.DataFrame, cohort: CohortSpec) -> pl.DataFrame:
-    """Keep rows that have every ``require_prior`` match and no ``exclude_prior`` match.
-
-    The cohort is a subset of the index set; ``n_index`` and ``weight`` are recomputed
-    over the rows kept, so each patient still weighs 1 in total.
-    """
+    """Keep rows that have every ``require_prior`` match and no ``exclude_prior`` match."""
     keep = pl.Series([True] * index.height)
     for m in cohort.require_prior:
         keep &= _prior_flag(index, events, m)
     for m in cohort.exclude_prior:
         keep &= ~_prior_flag(index, events, m)
-    return (
-        index.filter(keep)
-        .with_columns(pl.len().over("patient_id").cast(pl.UInt32).alias("n_index"))
-        .with_columns((1.0 / pl.col("n_index")).alias("weight"))
-    )
+    return index.filter(keep)
 
 
 def cohort_matchers(cohort: CohortSpec) -> list[EventMatcher]:

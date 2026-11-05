@@ -13,6 +13,7 @@ wheels/
 # Project data and outputs (regenerated; see configs/ and runs/<run>/config.json)
 /data/
 /runs/
+/reports/
 /logs/
 /tools/synthea/*.jar
 /tools/synthea/*.part

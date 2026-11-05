@@ -1,6 +1,8 @@
 """Task report helpers: simulation denominators and set order."""
 
+import json
 from datetime import UTC, datetime
+from pathlib import Path
 
 import polars as pl
 
@@ -18,7 +20,7 @@ def _task() -> TaskSpec:
 
 def test_sim_frame_denominators(tmp_path) -> None:
     rows = [  # set, outcome, k, n_dead
-        ("test", "a", 32, 32),  # all died: smoothing uses 0 surviving futures
+        ("test", "a", 32, 32),  # all died: p_sim falls back to r_all / k, so n is k
         ("test_sensitivity", "a", 32, 32),
         ("test", "d", 32, 5),  # include: every future counts
     ]
@@ -37,8 +39,8 @@ def test_sim_frame_denominators(tmp_path) -> None:
             "n_dead": [r[3] for r in rows],
         }
     ).write_parquet(tmp_path / "predictions.parquet")
-    f = T.sim_frame(_task(), tmp_path)
-    assert f["n_sim"].to_list() == [0.0, 32.0, 32.0]
+    f = T.sim_frame(tmp_path)
+    assert f["n_sim"].to_list() == [32.0, 32.0, 32.0]
     assert f["p_simulation"].to_list() == [0.25, 0.75, 0.5]
 
 
@@ -47,3 +49,23 @@ def test_eval_sets_order() -> None:
         {"outcome": ["a"] * 4, "set": ["ood", "test_sensitivity", "test", "ood_sensitivity"]}
     )
     assert T.eval_sets(preds, "a") == ["test", "ood", "test_sensitivity", "ood_sensitivity"]
+
+
+def _run(root: Path, dirname: str, name: str) -> None:
+    (root / dirname).mkdir()
+    (root / dirname / "status.json").write_text(json.dumps({"name": name, "state": "finished"}))
+
+
+def test_latest_overrides_pins_but_not_options(tmp_path: Path) -> None:
+    for role in ("baselines", "probe", "score"):
+        name = T.run_names("t")[role]
+        _run(tmp_path, f"1-{name}", name)
+        _run(tmp_path, f"2-{name}", name)
+    names = T.run_names("t")
+    pins = {r: f"1-{n}" for r, n in names.items()}
+    got = T.resolve_runs("t", pins, {}, latest=False, runs_dir=tmp_path)
+    assert {r: p.name for r, p in got.items()} == pins
+    given = {"probe": f"1-{names['probe']}"}
+    got = T.resolve_runs("t", pins, given, latest=True, runs_dir=tmp_path)
+    assert got["probe"].name == given["probe"]
+    assert got["score"].name == f"2-{names['score']}"

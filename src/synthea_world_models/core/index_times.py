@@ -32,7 +32,7 @@ def sample_index_times(candidates: pl.DataFrame, max_per_patient: int, seed: int
 
     Each candidate gets a key ``derive_seed(seed, patient_id, index_time)``; the smallest keys
     per patient are kept. The choice depends only on the seed and the candidate itself, not on
-    row order or on other patients. Adds ``n_index`` and ``weight = 1 / n_index``.
+    row order or on other patients.
     """
     keys = [
         derive_seed(seed, "index", p, t.isoformat())
@@ -44,8 +44,6 @@ def sample_index_times(candidates: pl.DataFrame, max_per_patient: int, seed: int
         .filter(pl.col("_rank") <= max_per_patient)
         .drop("_key", "_rank")
         .sort("patient_id", "index_time")
-        .with_columns(pl.len().over("patient_id").alias("n_index"))
-        .with_columns((1.0 / pl.col("n_index")).alias("weight"))
     )
 
 

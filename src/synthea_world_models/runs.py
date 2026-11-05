@@ -71,7 +71,7 @@ def git_info(repo: Path = REPO_ROOT) -> tuple[dict[str, Any], str | None]:
     status = _git("status", "--porcelain", cwd=repo) or ""
     lines = status.splitlines()
     untracked = [ln[3:] for ln in lines if ln.startswith("??")]
-    dirty = bool(lines)
+    dirty = len(untracked) < len(lines)
     diff = _git("diff", "HEAD", "--binary", cwd=repo) if commit and dirty else None
     info = {
         "commit": commit.strip() if commit else None,

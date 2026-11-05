@@ -42,6 +42,6 @@ def test_index_equals_reference(population: str, days: int) -> None:
         events, load_patients(population), task.index, cfg.end_date, cfg.age_groups
     )
     idx = label(idx, events, task).rename({f"death_{days}d": "death_in_window"})
-    old = pl.read_parquet(path)
+    old = pl.read_parquet(path).drop("n_index", "weight")
     assert set(idx.columns) == set(old.columns)
     assert_frame_equal(idx.select(old.columns), old)

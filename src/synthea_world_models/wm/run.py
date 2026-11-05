@@ -35,7 +35,10 @@ def index_frame(population: str, index_key: str, split: str | None) -> pl.DataFr
         raise FileNotFoundError(f"{path} is missing; run `swm task build` first")
     idx = pl.read_parquet(path)
     if split is not None and split != "all":
+        splits = sorted(idx["split"].unique().to_list())
         idx = idx.filter(pl.col("split") == split)
+        if idx.is_empty():
+            raise ValueError(f"{population} has no index times in split {split!r}, only {splits}")
     return idx.with_columns(pl.col("index_time").dt.epoch("s").alias("index_s")).with_row_index(
         "key"
     )

@@ -1,11 +1,12 @@
 import json
 import random
+import subprocess
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from synthea_world_models.runs import RunContext, finished_run, latest_run
+from synthea_world_models.runs import RunContext, finished_run, git_info, latest_run
 
 
 def test_run_directory_contents(tmp_path: Path) -> None:
@@ -58,3 +59,13 @@ def test_latest_and_pinned_runs_must_have_finished(tmp_path: Path) -> None:
     for name in (failed.name, "nonexistent"):
         with pytest.raises(FileNotFoundError):
             finished_run(name, tmp_path)
+
+
+def test_untracked_files_are_not_dirty(tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "notes.md").write_text("x")
+    info, _ = git_info(tmp_path)
+    assert info["dirty"] is False
+    assert info["untracked"] == ["notes.md"]
+    subprocess.run(["git", "add", "notes.md"], cwd=tmp_path, check=True)
+    assert git_info(tmp_path)[0]["dirty"] is True

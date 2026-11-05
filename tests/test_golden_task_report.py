@@ -63,7 +63,7 @@ def runs(golden: dict[str, Any]) -> dict[str, Path]:
     if not task_path("main", "return_6mo").exists():
         pytest.skip("the return_6mo task isn't built")
     try:
-        return T.resolve_runs("return_6mo", pins, latest=False, runs_dir=RUNS_DIR)
+        return T.resolve_runs("return_6mo", pins, {}, latest=False, runs_dir=RUNS_DIR)
     except FileNotFoundError as e:
         pytest.skip(str(e))
 
@@ -76,7 +76,7 @@ def test_score_run_uses_pinned_simulations(runs: dict[str, Path], golden: dict[s
 
 
 def test_recalibration(runs: dict[str, Path], golden: dict[str, Any]) -> None:
-    maps = T.recalibration(T.sim_frame(load_task("return_6mo"), runs["score"]))
+    maps = T.recalibration(T.sim_frame(runs["score"]))
     actual = [
         {"outcome": o, "sensitivity": s, "a": f.a, "b": f.b} for (o, s), f in sorted(maps.items())
     ]
@@ -85,7 +85,7 @@ def test_recalibration(runs: dict[str, Path], golden: dict[str, Any]) -> None:
 
 def test_discrimination(runs: dict[str, Path], golden: dict[str, Any]) -> None:
     task = load_task("return_6mo")
-    preds = T.joined_predictions(task, runs, T.recalibration(T.sim_frame(task, runs["score"])))
+    preds = T.joined_predictions(task, runs, T.recalibration(T.sim_frame(runs["score"])))
     res = T.discrimination(task, preds, load_eval_config())
     actual = {
         o: {

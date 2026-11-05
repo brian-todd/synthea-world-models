@@ -8,8 +8,7 @@ Every model's predictions come from pinned runs (``reports/tasks/<name>/runs.jso
 
 The simulation's estimate is ``p_sim`` (primary sets) or ``p_sim_sens`` (sensitivity sets). It
 is recalibrated per (outcome, sensitivity) with a Platt map fitted on val. Smoothing uses
-the futures the estimate conditions on: those that didn't die within the horizon for primary
-sets of ``exclude`` outcomes (``K - n_dead``), all K otherwise.
+the estimate's denominator: ``n`` for primary sets, K for sensitivity sets.
 """
 
 from pathlib import Path
@@ -48,12 +47,14 @@ def run_names(task: str) -> dict[str, str]:
 def resolve_runs(
     task: str,
     pinned: dict[str, str],
+    given: dict[str, str],
     latest: bool,
     runs_dir: Path = RUNS_DIR,
 ) -> dict[str, Path]:
-    """Run directories per role: ``pinned`` names, else (with ``latest``) the newest finished
-    run with the role's name."""
-    out = {k: finished_run(v, runs_dir) for k, v in pinned.items() if k in ROLES and v}
+    """Run directories per role: ``given`` names, then the newest finished run with the role's
+    name if ``latest``, else ``pinned`` names."""
+    names = given if latest else pinned | given
+    out = {k: finished_run(v, runs_dir) for k, v in names.items() if k in ROLES and v}
     if latest:
         for role, name in run_names(task).items():
             if role not in out:
@@ -82,19 +83,13 @@ def training_run(runs: dict[str, Path]) -> str:
 # ---------------------------------------------------------------------- predictions
 
 
-def sim_frame(task: TaskSpec, score_run: Path) -> pl.DataFrame:
+def sim_frame(score_run: Path) -> pl.DataFrame:
     """``KEYS, p_simulation, n_sim, label_sim`` from a score run."""
-    include = [o.name for o in task.outcomes if o.death == "include"]
     sens = pl.col("set").str.ends_with("_sensitivity")
-    conditional = ~sens & ~pl.col("outcome").is_in(include)
     return pl.read_parquet(score_run / "predictions.parquet").select(
         *KEYS,
         pl.when(sens).then(pl.col("p_sim_sens")).otherwise(pl.col("p_sim")).alias("p_simulation"),
-        pl.when(conditional)
-        .then(pl.col("k") - pl.col("n_dead"))
-        .otherwise(pl.col("k"))
-        .cast(pl.Float64)
-        .alias("n_sim"),
+        pl.when(sens).then(pl.col("k")).otherwise(pl.col("n")).cast(pl.Float64).alias("n_sim"),
         pl.col("label").alias("label_sim"),
     )
 
@@ -123,7 +118,7 @@ def joined_predictions(
     task: TaskSpec, runs: dict[str, Path], maps: dict[tuple[str, bool], Platt]
 ) -> pl.DataFrame:
     """One row per (index time, set, outcome) in the evaluation sets, with ``p_<model>``."""
-    sim = sim_frame(task, runs["score"])
+    sim = sim_frame(runs["score"])
     parts = []
     for (outcome, s), df in sim.group_by("outcome", "set"):
         if str(s) in ("val", "val_sensitivity"):
@@ -272,7 +267,7 @@ def costs(runs: dict[str, Path]) -> dict[str, Any]:
 def evaluate(task: TaskSpec, runs: dict[str, Path], ecfg: EvalConfig) -> dict[str, Any]:
     """Everything in the task report (``report.json``)."""
     train = training_run(runs)
-    maps = recalibration(sim_frame(task, runs["score"]))
+    maps = recalibration(sim_frame(runs["score"]))
     preds = joined_predictions(task, runs, maps)
     probe = read_json(runs["probe"] / "results.json")
     return {

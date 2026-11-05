@@ -20,6 +20,7 @@ import polars as pl
 from synthea_world_models.core.events import Event, Kind, Role
 from synthea_world_models.tokenizer.vocab import (
     DEATH,
+    SECONDS_PER_YEAR,
     Tokenizer,
     event_token_expr,
     fallback_exprs,
@@ -178,7 +179,7 @@ def window_input(
     while start < n and (tokens[start] in tok.q_ids or tokens[start] in tok.gap_ids):
         start += 1
     first_time = times[start] if start < n else empty_time_s
-    age = (int(first_time) - birth_s) / (365.2425 * 86_400)
+    age = (int(first_time) - birth_s) / SECONDS_PER_YEAR
     prefix = np.array([tok.sex_id(sex), tok.age_id(age)], dtype=np.int64)
     return np.concatenate([prefix, tokens[start:n].astype(np.int64)]), start
 

@@ -244,10 +244,9 @@ def death_column(days: int) -> str:
 
 
 def load_task(name_or_path: str | Path) -> TaskSpec:
-    """A task by name (``configs/tasks/<name>.toml``) or path."""
+    """A task by name (``configs/tasks/<name>.toml``) or a path from the working directory."""
     p = Path(name_or_path)
-    if p.suffix != ".toml":
-        p = TASKS_DIR / f"{name_or_path}.toml"
+    p = p.resolve() if p.suffix == ".toml" else TASKS_DIR / f"{name_or_path}.toml"
     task = load_config(TaskSpec, p)
     if p.stem != task.name:
         raise ValueError(f"task file {p.name} defines task {task.name!r}")

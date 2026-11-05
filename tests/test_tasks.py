@@ -7,8 +7,10 @@ import polars as pl
 import pytest
 from pydantic import ValidationError
 
+from synthea_world_models.config import CONFIG_DIR, load_data_config
 from synthea_world_models.core.events import Event
 from synthea_world_models.core.index_times import row_to_event
+from synthea_world_models.synthea.events import events_sql
 from synthea_world_models.tasks.index import apply_cohort, eligible, label
 from synthea_world_models.tasks.spec import (
     CohortSpec,
@@ -250,7 +252,7 @@ def _index(times: list[tuple[str, datetime]]) -> pl.DataFrame:
     return pl.DataFrame(
         {"patient_id": [p for p, _ in times], "index_time": [t for _, t in times]},
         schema={"patient_id": pl.String, "index_time": pl.Datetime("us", "UTC")},
-    ).with_columns(pl.lit(1, dtype=pl.UInt32).alias("n_index"), pl.lit(1.0).alias("weight"))
+    )
 
 
 def test_cohort_filters_with_lookback() -> None:
@@ -268,10 +270,6 @@ def test_cohort_filters_with_lookback() -> None:
     recent = dm.model_copy(update={"lookback_days": 365})
     req = apply_cohort(idx, events, CohortSpec(require_prior=(recent,)))
     assert req.select("patient_id", "index_time").rows() == [("p1", T)]
-    # weights are recomputed over the rows kept
-    two = _index([("p3", T), ("p3", T + DAY)]).with_columns(pl.lit(0.5).alias("weight"))
-    kept = apply_cohort(two, events, CohortSpec(exclude_prior=(dm,)))
-    assert kept["weight"].to_list() == [0.5, 0.5]
 
 
 def test_labels_from_task_include_death_columns() -> None:
@@ -376,3 +374,17 @@ def test_split_counts_primary_set_and_weights() -> None:
     (c,) = split_counts(rows, task)
     assert (c["index_times"], c["patients"], c["positives"], c["deaths_excluded"]) == (3, 2, 2, 1)
     assert c["rate"] == pytest.approx((0.5 + 1.0) / 2)  # a: 1/2, b: 1
+
+
+def test_load_task_path_is_relative_to_the_working_directory(monkeypatch) -> None:
+    monkeypatch.chdir(CONFIG_DIR)
+    assert load_task("tasks/return_6mo.toml").name == "return_6mo"
+    monkeypatch.chdir(CONFIG_DIR.parent)
+    assert load_task("configs/tasks/return_6mo.toml").name == "return_6mo"
+
+
+def test_events_sql_keeps_observations_without_exclusions() -> None:
+    cfg = load_data_config()
+    assert "NOT IN ('QALY'" in events_sql(cfg)
+    empty = cfg.model_copy(update={"exclude_observation_codes": []})
+    assert "NOT IN" not in events_sql(empty)

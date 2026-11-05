@@ -17,9 +17,7 @@ import numpy as np
 import torch
 
 from synthea_world_models.tokenizer.store import TokenStore
-from synthea_world_models.tokenizer.vocab import Tokenizer
-
-SECONDS_PER_YEAR = 365.2425 * 86_400
+from synthea_world_models.tokenizer.vocab import SECONDS_PER_YEAR, Tokenizer
 
 
 @dataclass

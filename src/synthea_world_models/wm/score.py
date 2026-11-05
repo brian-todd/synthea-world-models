@@ -117,6 +117,9 @@ def score(
         dead_at = np.empty(g.height, dtype=np.int64)
         for j, (i, sample) in enumerate(g.select("_i", "sample").iter_rows()):
             a, b = int(stored.offsets[i]), int(stored.offsets[i + 1])
+            times = np.asarray(stored.times[a:b], dtype=np.int64) + index_s
+            if death_s[i] == 0:
+                times[-1] += 1  # the window excludes the index time itself
             d = decode(
                 np.asarray(stored.tokens[a:b]),
                 t0,
@@ -125,7 +128,7 @@ def score(
                 roles,
                 decode_rng(stored.seed, pid, index_s, int(sample)),
                 open_enc,
-                times=np.asarray(stored.times[a:b], dtype=np.int64) + index_s,
+                times=times,
             )
             for m, o in enumerate(compiled):
                 labels[m, j] = o.label(t0, d.events)
